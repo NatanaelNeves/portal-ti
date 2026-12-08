@@ -4,7 +4,7 @@ import { authenticate, authorize } from '../middleware/authorization';
 import { UserRole } from '../types/enums';
 import { EmailService } from '../services/emailService';
 // v2026.03.10g - strengthened UPDATE with RETURNING to confirm row was modified
-import { uploadTicketAttachment, deleteFile } from '../services/uploadService';
+import { uploadTicketAttachment, deleteFile, repairUtf8Filename } from '../services/uploadService';
 import {
   validate,
   createTicketSchema,
@@ -2709,6 +2709,8 @@ ticketsRouter.get('/:id/attachments', async (req: Request, res: Response) => {
 
     const attachmentsWithUrl = attachments.rows.map((att: any) => ({
       ...att,
+      // Anexos enviados antes da correção ficaram com a acentuação embaralhada.
+      original_name: repairUtf8Filename(att.original_name),
       url: `/uploads/ticket-attachments/${att.filename}`
     }));
 
