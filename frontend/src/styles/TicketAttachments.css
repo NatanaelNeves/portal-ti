@@ -181,13 +181,15 @@
   min-width: 0;
 }
 
+/* O nome quebra linha em vez de ficar numa linha só: um nome longo, sem
+   quebra, alargava a coluna da página inteira e jogava o botão de baixar
+   para baixo da lateral. */
 .attachment-name {
   font-size: 0.8125rem;
   font-weight: 500;
   color: #0F172A;
-  white-space: nowrap;
-  overflow: hidden;
-  text-overflow: ellipsis;
+  line-height: 1.35;
+  overflow-wrap: anywhere;
   margin-bottom: 3px;
 }
 
@@ -208,9 +210,13 @@
   flex-shrink: 0;
 }
 
-.btn-attach {
+/* Escopo em .attachment-actions: PhotoUploader.css tem um .btn-delete global
+   (vermelho, min-width 120px) que vem depois no pacote e venceria aqui. */
+.attachment-actions .btn-attach {
   width: 30px;
+  min-width: 0;
   height: 30px;
+  padding: 0;
   display: flex;
   align-items: center;
   justify-content: center;
@@ -221,28 +227,29 @@
   background: white;
 }
 
-.btn-attach:focus-visible {
+.attachment-actions .btn-attach:focus-visible {
   outline: none;
   box-shadow: 0 0 0 3px rgba(99,102,241,0.18);
 }
 
-.btn-download {
+.attachment-actions .btn-download {
   color: #4338CA;
 }
 
-.btn-download:hover {
+.attachment-actions .btn-download:hover {
   background: #EEF2FF;
   border-color: #C7D2FE;
 }
 
-.btn-delete {
+.attachment-actions .btn-delete {
   color: #94A3B8;
 }
 
-.btn-delete:hover {
+.attachment-actions .btn-delete:hover {
   background: #FEF2F2;
   border-color: #FECACA;
   color: #DC2626;
+  transform: none;
 }
 
 /* ── Responsive ── */

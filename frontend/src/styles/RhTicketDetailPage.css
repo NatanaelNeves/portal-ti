@@ -135,9 +135,12 @@
   padding-bottom: 40px;
 }
 
+/* Coluna explícita minmax(0, 1fr): sem ela, a coluna implícita cresce até o
+   conteúdo mais largo (um nome de arquivo, um e-mail) e invade a lateral. */
 .rhdt-main,
 .rhdt-aside {
   display: grid;
+  grid-template-columns: minmax(0, 1fr);
   gap: 16px;
   align-content: start;
   min-width: 0;
