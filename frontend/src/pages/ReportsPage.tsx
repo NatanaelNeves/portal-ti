@@ -1,5 +1,6 @@
 import React, { useEffect, useMemo, useState } from 'react';
 import '../styles/ReportsPage.css';
+import { RatingBadge, RatingFace } from '../components/tickets/RatingFaces';
 import { BACKEND_URL } from '../services/api';
 import {
   LineChart, Line, BarChart, Bar, AreaChart, Area,
@@ -725,7 +726,13 @@ const ReportsPage: React.FC = () => {
                   </div>
                   <div className="stat-card stat-card--avaliacao">
                     <h3>Média de Avaliação</h3>
-                    <div className="stat-value">{satisfactionData?.averageRating?.toFixed(2) ?? '0.00'}</div>
+                    <div className="stat-value stat-value--face">
+                      {satisfactionData && satisfactionData.totalRatings > 0 && (
+                        <RatingFace value={Math.round(satisfactionData.averageRating)} />
+                      )}
+                      {satisfactionData && satisfactionData.totalRatings > 0 ? satisfactionData.averageRating.toFixed(2) : '–'}
+                    </div>
+                    <div className="stat-detail">de 1 (péssimo) a 5 (ótimo)</div>
                   </div>
                   <div className="stat-card stat-card--avaliacao">
                     <h3>Total de Avaliações</h3>
@@ -809,7 +816,7 @@ const ReportsPage: React.FC = () => {
                           <tr key={`${item.ticketId}-${item.ratedAt}`}>
                             <td>{new Date(item.ratedAt).toLocaleString('pt-BR')}</td>
                             <td>{item.ticketTitle}</td>
-                            <td>{item.rating}/5</td>
+                            <td><RatingBadge value={item.rating} size="sm" showScale /></td>
                             <td>{item.departmentLabel}</td>
                             <td>{item.assigneeName}</td>
                             <td>{item.requesterName}</td>

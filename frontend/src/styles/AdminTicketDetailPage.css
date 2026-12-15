@@ -488,24 +488,20 @@
 }
 
 .tkd-rating {
-  display: flex;
-  flex-wrap: wrap;
-  align-items: center;
-  gap: 8px 14px;
-  padding: 10px 12px;
-  background: #fffaf0;
-  border-radius: 12px;
-  color: #d99a00;
-  font-size: 1.2rem;
-}
-
-.tkd-rating .is-off {
-  color: #e6dfcc;
+  display: grid;
+  justify-items: start;
+  gap: 12px;
 }
 
 .tkd-rating q {
   color: var(--ti-ink);
-  font-size: 0.9rem;
+  font-size: 0.95rem;
+  line-height: 1.5;
+  overflow-wrap: anywhere;
+}
+
+.tkd-rating .tkd-muted {
+  margin: 0;
 }
 
 .tkd-attachments .ticket-attachments {

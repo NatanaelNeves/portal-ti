@@ -4,6 +4,7 @@ import api from '../services/api';
 import { showToast } from '../utils/toast';
 import TicketTimeline, { type HistoryEvent } from '../components/tickets/TicketTimeline';
 import TicketAttachments from '../components/TicketAttachments';
+import { RatingBadge, toRating } from '../components/tickets/RatingFaces';
 import ConfirmDialog from '../components/ConfirmDialog';
 import TicketForward, { canForwardTicket } from '../components/tickets/TicketForward';
 import { currentInternalUser, initialsOf, isUrgent, rhCategory, rhStatus, timeAgo } from '../components/rh/rhLabels';
@@ -583,14 +584,13 @@ export default function RhTicketDetailPage() {
             <TicketForward ticket={forwardable} cardClassName="rh-card" onForwarded={() => navigate('/rh/chamados')} />
           )}
 
-          {ticket.rating != null && (
+          {toRating(ticket.rating) !== null && (
             <section className="rh-card rhdt-rating">
-              <h2>Avaliação de {requesterFirst}</h2>
-              <p className="rhdt-rating__stars" aria-label={`${ticket.rating} de 5`}>
-                {'★'.repeat(Math.max(0, Math.min(5, Number(ticket.rating))))}
-                <span>{'★'.repeat(Math.max(0, 5 - Math.min(5, Number(ticket.rating))))}</span>
+              <h2>Como {requesterFirst} avaliou o atendimento</h2>
+              <p className="rhdt-rating__face">
+                <RatingBadge value={ticket.rating} size="lg" showScale />
               </p>
-              {ticket.feedback && <p className="rhdt-rating__text">{ticket.feedback}</p>}
+              {ticket.feedback?.trim() && <p className="rhdt-rating__text">“{ticket.feedback.trim()}”</p>}
             </section>
           )}
 

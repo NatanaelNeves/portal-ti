@@ -13,6 +13,7 @@ import TeamWorkload from '../components/tickets/TeamWorkload';
 import QuickFilters from '../components/tickets/QuickFilters';
 import EmptyState from '../components/tickets/EmptyState';
 import TicketRef from '../components/tickets/TicketRef';
+import { RatingBadge } from '../components/tickets/RatingFaces';
 import TicketRowMenu from '../components/tickets/TicketRowMenu';
 import TicketBulkActions from '../components/tickets/TicketBulkActions';
 import TicketTeamSelect from '../components/tickets/TicketTeamSelect';
@@ -43,6 +44,7 @@ interface Ticket {
   requester_email?: string;
   requester_department?: string;
   requester_unit?: string;
+  rating?: number | string | null;
 }
 
 interface InternalUser {
@@ -952,6 +954,7 @@ export default function AdminTicketsPage() {
                       </div>
                       <div className="tk-ticket-state">
                         <span className={`badge ${getStatusBadgeClass(ticket.status)}`}>{getStatusLabel(ticket.status)}</span>
+                        <RatingBadge value={ticket.rating} size="sm" caption="Avaliação:" className="tk-ticket-rating" />
                         <span className={`tk-ticket-age ${overdue ? 'is-overdue' : ''}`} title={`Aberto em ${new Date(ticket.created_at).toLocaleString('pt-BR')}. Meta de SLA: ${sla.target}h.`}><i className={`ti ${overdue ? 'ti-clock-exclamation' : 'ti-clock'}`} aria-hidden="true" />{sla.paused ? 'SLA pausado' : overdue ? 'Meta de SLA excedida' : getTimeAgo(ticket.created_at)}</span>
                       </div>
                       <div className="tk-ticket-owner">

@@ -613,15 +613,8 @@
   font-size: 1.2rem;
 }
 
-.rhdt-rating__stars {
-  margin: 8px 0 0;
-  color: #e3a008;
-  font-size: 1.4rem;
-  letter-spacing: 2px;
-}
-
-.rhdt-rating__stars span {
-  color: #dddae8;
+.rhdt-rating__face {
+  margin: 12px 0 0;
 }
 
 .rhdt-rating__text {

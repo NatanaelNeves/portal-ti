@@ -1,3 +1,5 @@
+import { ratingLabel, toRating } from './ratingScale';
+
 export interface HistoryEvent {
   id: string;
   action: string;
@@ -126,12 +128,15 @@ function describe(event: HistoryEvent): Rendered {
       return { icon: 'ti-hand-stop', tone: 'neutral', text: `Encerrado pelo solicitante, que ${why}${note}` };
     }
 
-    case 'rating_submitted':
+    case 'rating_submitted': {
+      const label = ratingLabel(event.new_value);
+      const value = toRating(event.new_value);
       return {
-        icon: 'ti-star',
-        tone: 'positive',
-        text: event.new_value ? `Avaliação recebida: ${event.new_value}` : 'Avaliação recebida',
+        icon: 'ti-mood-smile',
+        tone: value !== null && value <= 2 ? 'danger' : value === 3 ? 'warning' : 'positive',
+        text: label ? `Avaliação recebida: ${label} (${value} de 5)` : 'Avaliação recebida',
       };
+    }
 
     case 'manual_closed_by_staff':
       return { icon: 'ti-lock', tone: 'neutral', text: 'Fechado manualmente pela equipe' };

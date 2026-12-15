@@ -1104,3 +1104,8 @@
     animation: none;
   }
 }
+
+/* Encerrados: a carinha da avaliação de quem pediu, quando houver. */
+.axp-rating {
+  font-size: 0.85rem;
+}
