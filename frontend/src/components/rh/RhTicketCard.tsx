@@ -1,4 +1,5 @@
 import { initialsOf, isUrgent, isWaitingLong, rhCategory, rhStatus, timeAgo } from './rhLabels';
+import { RatingBadge } from '../tickets/RatingFaces';
 
 export interface RhTicket {
   id: string;
@@ -14,6 +15,7 @@ export interface RhTicket {
   requester_department?: string;
   requester_unit?: string;
   message_count?: number | string;
+  rating?: number | string | null;
 }
 
 interface Props {
@@ -65,6 +67,7 @@ export default function RhTicketCard({ ticket, currentUserId, onOpen, onAssume, 
           {long ? `Esperando ${timeAgo(ticket.created_at)}` : `Aberto ${timeAgo(ticket.created_at)}`}
         </span>
         {isUrgent(ticket.priority) && <span className="rh-tag rh-tag--urgent">Prioridade alta</span>}
+        <RatingBadge value={ticket.rating} size="sm" caption="Avaliou:" />
         {!unassigned && (
           <span>
             <i className="ti ti-user" aria-hidden="true" />

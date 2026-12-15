@@ -307,20 +307,62 @@
   margin-top: 18px;
 }
 
-.tkp-rated {
-  display: flex;
-  align-items: center;
-  gap: 2px;
-  margin: 16px 0 0;
-  color: #e0a21a;
-  font-size: 1.2rem;
+/* ── Avaliação em carinhas ─────────────────────────────────────── */
+/* Fica no próprio painel "Agora", sem pop-up: quem volta ao chamado
+   concluído vê na hora que falta avaliar. */
+.tkp-rate {
+  margin-top: 20px;
+  padding: 18px 6px 16px;
+  background: #fff;
+  border: 1.5px solid #f0cf88;
+  border-radius: 18px;
 }
 
-.tkp-rated span {
-  margin-left: 8px;
+.tkp-rate h3 {
+  margin: 0;
+  font: 800 clamp(1.15rem, 4.2vw, 1.3rem)/1.2 var(--pub-display);
+  letter-spacing: -0.01em;
+  text-align: center;
+}
+
+.tkp-rate__lead {
+  margin: 6px 0 14px;
   color: var(--pub-muted);
-  font-size: 0.88rem;
-  font-weight: 600;
+  font-size: 0.95rem;
+  line-height: 1.45;
+  text-align: center;
+}
+
+.tkp-rate h3,
+.tkp-rate__lead,
+.tkp-rate__note,
+.tkp-rate .tkp-now__actions {
+  margin-inline: 8px;
+}
+
+.tkp-rate__note {
+  margin-top: 16px;
+}
+
+.tkp-rate .tkp-now__actions {
+  margin-top: 14px;
+}
+
+.tkp-rated {
+  display: grid;
+  gap: 10px;
+  margin-top: 18px;
+  padding: 14px 16px;
+  background: var(--pub-canvas);
+  border-radius: 16px;
+}
+
+.tkp-rated__note {
+  margin: 0;
+  color: #3f5148;
+  font-size: 0.95rem;
+  line-height: 1.5;
+  overflow-wrap: anywhere;
 }
 
 /* ── Encerrar pelo próprio solicitante ─────────────────────────── */
@@ -706,76 +748,6 @@
   font-variant-numeric: tabular-nums;
 }
 
-/* ── Avaliação ─────────────────────────────────────────────────── */
-.tkp-modal {
-  position: fixed;
-  inset: 0;
-  z-index: 1200;
-  display: grid;
-  place-items: end center;
-  padding: 16px;
-  background: rgba(4, 41, 31, 0.55);
-  -webkit-backdrop-filter: blur(4px);
-  backdrop-filter: blur(4px);
-}
-
-.tkp-modal__card {
-  width: 100%;
-  max-width: 440px;
-  padding: 24px 20px 20px;
-  background: var(--pub-paper);
-  border-radius: 22px;
-  box-shadow: 0 30px 60px -20px rgba(3, 40, 28, 0.6);
-}
-
-.tkp-modal__card h2 {
-  margin: 0;
-  font: 800 1.35rem/1.2 var(--pub-display);
-}
-
-.tkp-modal__card > p {
-  margin: 6px 0 0;
-  color: var(--pub-muted);
-}
-
-.tkp-stars {
-  display: flex;
-  gap: 4px;
-  margin: 18px 0 20px;
-}
-
-.tkp-stars button {
-  display: grid;
-  place-items: center;
-  width: 48px;
-  height: 48px;
-  color: #c4cec8;
-  background: transparent;
-  border: 0;
-  border-radius: 12px;
-  font-size: 1.9rem;
-  cursor: pointer;
-}
-
-.tkp-stars button.is-on {
-  color: #e0a21a;
-}
-
-.tkp-stars button:hover {
-  background: var(--you-wash);
-}
-
-.tkp-modal .pub-alert {
-  margin: 14px 0 0;
-}
-
-.tkp-modal__actions {
-  display: flex;
-  flex-wrap: wrap;
-  gap: 10px;
-  margin-top: 20px;
-}
-
 /* ── Carregando ────────────────────────────────────────────────── */
 .tkp-ghost {
   display: block;
@@ -844,15 +816,14 @@
     grid-column: 1 / -1;
   }
 
-  .tkp-modal {
-    place-items: center;
+  .tkp-rate {
+    padding: 22px 24px 20px;
   }
 }
 
 @media (max-width: 480px) {
   .tkp-now__actions .pub-btn,
   .rq-close__actions .pub-btn,
-  .tkp-modal__actions .pub-btn,
   .rq-close__open {
     width: 100%;
   }

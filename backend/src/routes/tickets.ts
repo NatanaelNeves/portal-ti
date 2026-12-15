@@ -1840,7 +1840,7 @@ ticketsRouter.post('/:id/reopen-by-requester', async (req: Request, res: Respons
 });
 
 /**
- * POST /:id/rating - Avaliação do atendimento após confirmação positiva
+ * POST /:id/rating - Avaliação do atendimento (1 a 5) depois de concluído
  */
 ticketsRouter.post('/:id/rating', validate(ticketRatingSchema), async (req: Request, res: Response) => {
   try {
@@ -1875,8 +1875,13 @@ ticketsRouter.post('/:id/rating', validate(ticketRatingSchema), async (req: Requ
       return res.status(403).json({ error: 'Acesso negado' });
     }
 
-    if (!ticket.confirmed_resolved || ticket.status !== 'closed') {
-      return res.status(400).json({ error: 'Avaliação só é permitida após confirmação positiva' });
+    // Vale para todo atendimento que a equipe concluiu: confirmado pela pessoa,
+    // encerrado pela equipe ou fechado sozinho depois de dois dias sem
+    // resposta. Antes só o confirmado podia ser avaliado, e a maioria dos
+    // chamados terminava sem nunca oferecer a avaliação. Chamado que a própria
+    // pessoa encerrou ('cancelled') não teve atendimento a avaliar.
+    if (!['closed', 'resolved'].includes(ticket.status)) {
+      return res.status(400).json({ error: 'A avaliação fica disponível quando o chamado é concluído' });
     }
 
     if (ticket.rated_at || ticket.rating !== null) {

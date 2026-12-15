@@ -4,6 +4,7 @@ import { showToast } from '../utils/toast';
 import { aiService, type TicketSummary } from '../services/aiService';
 import TicketTimeline, { type HistoryEvent } from '../components/tickets/TicketTimeline';
 import TicketAttachments from '../components/TicketAttachments';
+import { RatingBadge, toRating } from '../components/tickets/RatingFaces';
 import ConfirmDialog from '../components/ConfirmDialog';
 import TicketForward, { canForwardTicket } from '../components/tickets/TicketForward';
 import {
@@ -524,6 +525,20 @@ export default function AdminTicketDetailPage() {
             {next.actions && <div className="tkd-next__actions">{next.actions}</div>}
           </section>
 
+          {(toRating(ticket.rating) !== null || ['closed', 'resolved'].includes(ticket.status)) && (
+            <section className="tkd-card tkd-rating" aria-labelledby="tkd-rating-title">
+              <h2 id="tkd-rating-title">Avaliação de {ticket.requester_name?.split(' ')[0] || 'quem pediu'}</h2>
+              {toRating(ticket.rating) !== null ? (
+                <>
+                  <RatingBadge value={ticket.rating} size="lg" showScale />
+                  {ticket.feedback?.trim() && <q>{ticket.feedback.trim()}</q>}
+                </>
+              ) : (
+                <p className="tkd-muted">Ainda não avaliou. A avaliação fica disponível na página do chamado de quem pediu.</p>
+              )}
+            </section>
+          )}
+
           <section className="tkd-card" aria-labelledby="tkd-desc-title">
             <h2 id="tkd-desc-title">O que foi pedido</h2>
             <p className="tkd-desc">{ticket.description}</p>
@@ -537,16 +552,6 @@ export default function AdminTicketDetailPage() {
                 ))}
                 {meta.notes && <div className="is-wide"><dt>Observações</dt><dd>{meta.notes}</dd></div>}
               </dl>
-            )}
-
-            {ticket.rating != null && (
-              <div className="tkd-rating">
-                <span aria-label={`Avaliação ${ticket.rating} de 5`}>
-                  {'★'.repeat(Math.max(0, Math.min(5, Number(ticket.rating))))}
-                  <span className="is-off">{'★'.repeat(Math.max(0, 5 - Math.min(5, Number(ticket.rating))))}</span>
-                </span>
-                {ticket.feedback?.trim() && <q>{ticket.feedback}</q>}
-              </div>
             )}
 
             <div className="tkd-attachments">

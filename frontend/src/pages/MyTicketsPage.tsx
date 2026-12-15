@@ -2,6 +2,7 @@ import { useState, useEffect } from 'react';
 import { BACKEND_URL } from '../services/api';
 import { useNavigate } from 'react-router-dom';
 import ConfirmDialog from '../components/ConfirmDialog';
+import { RatingBadge, RatingFaceStrip, toRating } from '../components/tickets/RatingFaces';
 import '../styles/MyTicketsPage.css';
 
 interface Ticket {
@@ -14,6 +15,9 @@ interface Ticket {
   created_at: string;
   updated_at: string;
   sla_due_at?: string | null;
+  resolved_at?: string | null;
+  closed_at?: string | null;
+  rating?: number | string | null;
 }
 
 type StatusTone = 'new' | 'progress' | 'you' | 'waiting' | 'done' | 'closed';
@@ -58,11 +62,26 @@ const updatedAgo = (iso?: string): string => {
   return `em ${new Date(iso).toLocaleDateString('pt-BR', { day: '2-digit', month: '2-digit', year: '2-digit' })}`;
 };
 
+/**
+ * Concluído pela equipe, sem nota e recente: entra em "Avalie o atendimento".
+ * Depois de 30 dias o convite some da lista (a página do chamado ainda aceita
+ * a nota), para não acumular pedidos antigos no topo.
+ */
+const RATING_INVITE_DAYS = 30;
+const needsRating = (t: Ticket): boolean => {
+  if (!['closed', 'resolved'].includes(t.status) || toRating(t.rating) !== null) return false;
+  const endedAt = new Date(t.closed_at || t.resolved_at || t.updated_at).getTime();
+  return Number.isFinite(endedAt) && Date.now() - endedAt <= RATING_INVITE_DAYS * 86400000;
+};
+
+type GroupKey = 'you' | 'rate' | 'active' | 'done';
+
 /** Agrupamento da lista: o que depende da pessoa primeiro, o concluído por último. */
-const GROUPS: Array<{ key: 'you' | 'active' | 'done'; title: string; tones: StatusTone[] }> = [
-  { key: 'you', title: 'Precisam de você', tones: ['you'] },
-  { key: 'active', title: 'Em andamento', tones: ['new', 'progress', 'waiting'] },
-  { key: 'done', title: 'Concluídos', tones: ['done', 'closed'] },
+const GROUPS: Array<{ key: GroupKey; title: string }> = [
+  { key: 'you', title: 'Precisam de você' },
+  { key: 'rate', title: 'Avalie o atendimento' },
+  { key: 'active', title: 'Em andamento' },
+  { key: 'done', title: 'Concluídos' },
 ];
 
 const formatSla = (slaDueAt: string | null | undefined): { text: string; late: boolean } | null => {
@@ -237,6 +256,12 @@ export default function MyTicketsPage() {
   };
 
   const toneOf = (status: string): StatusTone => PUBLIC_STATUS[status]?.tone ?? 'closed';
+  const groupOf = (t: Ticket): GroupKey => {
+    const tone = toneOf(t.status);
+    if (tone === 'you') return 'you';
+    if (needsRating(t)) return 'rate';
+    return TONE_STAGE[tone] === 3 ? 'done' : 'active';
+  };
   const waitingOnYou = tickets.filter((t) => toneOf(t.status) === 'you').length;
   const finished = tickets.filter((t) => TONE_STAGE[toneOf(t.status)] === 3).length;
   const ongoing = tickets.length - finished - waitingOnYou;
@@ -345,7 +370,7 @@ export default function MyTicketsPage() {
 
         {!showEmailForm && !loading && tickets.length > 0 && GROUPS.map((group) => {
           const items = [...tickets]
-            .filter((t) => group.tones.includes(toneOf(t.status)))
+            .filter((t) => groupOf(t) === group.key)
             .sort((a, b) => new Date(b.updated_at).getTime() - new Date(a.updated_at).getTime());
           if (!items.length) return null;
 
@@ -371,14 +396,21 @@ export default function MyTicketsPage() {
                   {items.map((ticket) => {
                     const status = PUBLIC_STATUS[ticket.status] ?? { label: ticket.status, tone: 'closed' as StatusTone };
                     const stage = TONE_STAGE[status.tone];
+                    const invite = group.key === 'rate';
+                    const rating = toRating(ticket.rating);
                     // Em espera externa o prazo está pausado: mostrar previsão enganaria.
                     const sla = ['new', 'progress'].includes(status.tone) ? formatSla(ticket.sla_due_at) : null;
                     const dept = ticket.department && DEPARTMENT_LABEL[ticket.department] ? ticket.department : null;
                     return (
                       <li key={ticket.id}>
-                        <a href={`/chamado/${ticket.id}`} className={`mtk-item mtk-item--${status.tone}`}>
+                        <a
+                          href={invite ? `/chamado/${ticket.id}#avaliar` : `/chamado/${ticket.id}`}
+                          className={`mtk-item mtk-item--${invite ? 'you mtk-item--rate' : status.tone}`}
+                        >
                           <span className="mtk-item__top">
-                            <span className={`mtk-status mtk-status--${status.tone}`}>{status.label}</span>
+                            <span className={`mtk-status mtk-status--${invite ? 'you' : status.tone}`}>
+                              {invite ? 'Concluído · falta avaliar' : status.label}
+                            </span>
                             <span className="mtk-item__when">Atualizado {updatedAgo(ticket.updated_at)}</span>
                           </span>
                           <strong className="mtk-item__title">{ticket.title}</strong>
@@ -386,11 +418,23 @@ export default function MyTicketsPage() {
                             {dept && <span className={`mtk-team mtk-team--${dept}`}>{DEPARTMENT_LABEL[dept]}</span>}
                             <span>Protocolo {ticket.id.substring(0, 8).toUpperCase()}</span>
                           </span>
-                          <span className="mtk-track" aria-hidden="true">
-                            {[1, 2, 3].map((n) => (
-                              <span key={n} className={n <= stage ? 'is-on' : ''} />
-                            ))}
-                          </span>
+                          {invite ? (
+                            <span className="mtk-rate">
+                              <RatingFaceStrip />
+                              <span>Como foi o atendimento? Escolha uma carinha</span>
+                            </span>
+                          ) : (
+                            <span className="mtk-track" aria-hidden="true">
+                              {[1, 2, 3].map((n) => (
+                                <span key={n} className={n <= stage ? 'is-on' : ''} />
+                              ))}
+                            </span>
+                          )}
+                          {rating !== null && (
+                            <span className="mtk-item__rated">
+                              <RatingBadge value={rating} size="sm" caption="Sua avaliação:" />
+                            </span>
+                          )}
                           {sla && <span className={`mtk-item__sla ${sla.late ? 'is-late' : ''}`}>{sla.text}</span>}
                           <i className="ti ti-chevron-right mtk-item__chevron" aria-hidden="true" />
                         </a>

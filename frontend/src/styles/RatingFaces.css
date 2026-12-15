@@ -1,0 +1,224 @@
+/* ════════════════════════════════════════════════════════════════
+   Avaliação em carinhas (components/tickets/RatingFaces.tsx)
+   Usado no portal público e nas áreas internas, por isso não depende
+   dos tokens --pub-*: cada um tem um valor de reserva.
+   Prefixo rf- ("rating face"); nunca ti-, que é dos ícones Tabler.
+   ════════════════════════════════════════════════════════════════ */
+
+/* Cor de cada nota. Todas passam de 3:1 sobre branco. */
+.rf--1 { --rf-c: #e1263b; --rf-wash: #fdecee; }
+.rf--2 { --rf-c: #e36d12; --rf-wash: #fdf0e4; }
+.rf--3 { --rf-c: #b98200; --rf-wash: #fdf5dc; }
+.rf--4 { --rf-c: #1c9e4e; --rf-wash: #e6f5ec; }
+.rf--5 { --rf-c: #0b7d45; --rf-wash: #def0e6; }
+
+.rf-sr {
+  position: absolute;
+  width: 1px;
+  height: 1px;
+  margin: -1px;
+  padding: 0;
+  overflow: hidden;
+  clip: rect(0 0 0 0);
+  white-space: nowrap;
+  border: 0;
+}
+
+/* ── A carinha ──────────────────────────────────────────────────── */
+.rf-face {
+  display: block;
+  flex: none;
+  width: var(--rf-size, 32px);
+  height: var(--rf-size, 32px);
+  color: var(--rf-c);
+  overflow: visible;
+}
+
+.rf-face__ring {
+  fill: var(--rf-face-bg, #fff);
+  stroke: currentColor;
+  stroke-width: 3.2;
+}
+
+.rf-face__line {
+  fill: none;
+  stroke: currentColor;
+  stroke-width: 3.2;
+  stroke-linecap: round;
+  stroke-linejoin: round;
+}
+
+.rf-face__fill {
+  fill: currentColor;
+}
+
+/* ── Escolher a nota ────────────────────────────────────────────── */
+.rf-picker {
+  min-width: 0;
+  margin: 0;
+  padding: 0;
+  border: 0;
+}
+
+.rf-picker__row {
+  display: grid;
+  grid-template-columns: repeat(5, minmax(0, 1fr));
+  gap: 2px;
+}
+
+@media (min-width: 480px) {
+  .rf-picker__row {
+    gap: 6px;
+  }
+}
+
+.rf-opt {
+  --rf-size: clamp(42px, 11.5vw, 58px);
+  position: relative;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 7px;
+  min-width: 0;
+  padding: 12px 0 10px;
+  background: transparent;
+  border: 2px solid transparent;
+  border-radius: 18px;
+  cursor: pointer;
+  transition: background-color 0.18s ease, border-color 0.18s ease;
+}
+
+.rf-opt__input {
+  position: absolute;
+  width: 1px;
+  height: 1px;
+  margin: 0;
+  opacity: 0;
+  pointer-events: none;
+}
+
+.rf-opt__face {
+  display: block;
+  border-radius: 50%;
+  transition: transform 0.22s cubic-bezier(0.34, 1.56, 0.64, 1), opacity 0.18s ease, filter 0.18s ease;
+}
+
+/* Sem reticências: em tela estreita o nome pode passar um pouco da coluna,
+   mas nunca some ("Péssi…" não diz nada). */
+.rf-opt__label {
+  color: var(--pub-muted, #5a6b63);
+  font-size: clamp(0.72rem, 3vw, 0.8rem);
+  font-weight: 700;
+  line-height: 1.15;
+  text-align: center;
+  white-space: nowrap;
+}
+
+.rf-opt:hover .rf-opt__face {
+  transform: translateY(-3px) scale(1.06);
+}
+
+.rf-opt:hover {
+  background: var(--rf-wash);
+}
+
+.rf-opt__input:focus-visible ~ .rf-opt__face {
+  outline: 3px solid var(--pub-leaf, #0f7a4a);
+  outline-offset: 3px;
+}
+
+/* Escolhida: cresce e ganha fundo; as outras recuam, mas seguem legíveis. */
+.rf-opt.is-picked {
+  background: var(--rf-wash);
+  border-color: var(--rf-c);
+}
+
+.rf-opt.is-picked .rf-opt__face {
+  transform: scale(1.14);
+}
+
+.rf-opt.is-picked .rf-opt__label {
+  color: var(--pub-ink, #13241d);
+}
+
+/* Só o rosto recua: o nome continua com contraste de texto, porque a
+   opção ainda pode ser escolhida. */
+.rf-picker.has-pick .rf-opt:not(.is-picked) .rf-opt__face {
+  opacity: 0.5;
+  filter: grayscale(0.7);
+}
+
+.rf-picker.has-pick .rf-opt:not(.is-picked):hover .rf-opt__face {
+  opacity: 0.9;
+  filter: none;
+}
+
+.rf-picker:disabled .rf-opt {
+  cursor: default;
+}
+
+/* ── Nota já dada ───────────────────────────────────────────────── */
+.rf-badge {
+  display: inline-flex;
+  align-items: center;
+  gap: 10px;
+  vertical-align: middle;
+}
+
+.rf-badge--sm { --rf-size: 20px; gap: 6px; }
+.rf-badge--md { --rf-size: 34px; }
+.rf-badge--lg { --rf-size: 52px; gap: 14px; }
+
+.rf-badge__text {
+  display: flex;
+  flex-direction: column;
+  min-width: 0;
+  line-height: 1.2;
+}
+
+.rf-badge__text strong {
+  color: var(--pub-ink, #13241d);
+  font-weight: 800;
+}
+
+.rf-badge--lg .rf-badge__text strong {
+  font-size: 1.2rem;
+}
+
+.rf-badge__caption,
+.rf-badge__scale {
+  color: var(--pub-muted, #5a6b63);
+  font-size: 0.8rem;
+  font-weight: 600;
+}
+
+/* Na versão pequena tudo cabe numa linha só. */
+.rf-badge--sm .rf-badge__text {
+  flex-direction: row;
+  align-items: baseline;
+  gap: 5px;
+  font-size: 0.85rem;
+}
+
+.rf-badge--sm .rf-badge__text strong {
+  font-weight: 700;
+}
+
+/* ── Convite: as cinco carinhas pequenas em fila ────────────────── */
+.rf-strip {
+  --rf-size: 22px;
+  display: inline-flex;
+  gap: 3px;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .rf-opt,
+  .rf-opt__face {
+    transition: none;
+  }
+
+  .rf-opt:hover .rf-opt__face,
+  .rf-opt.is-picked .rf-opt__face {
+    transform: none;
+  }
+}

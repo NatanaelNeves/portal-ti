@@ -1,6 +1,7 @@
 import { useState, useEffect, useRef } from 'react';
 import { useParams, useSearchParams } from 'react-router-dom';
 import TicketAttachments from '../components/TicketAttachments';
+import { RatingBadge, RatingFacePicker, ratingLabel, toRating, type RatingValue } from '../components/tickets/RatingFaces';
 import '../styles/TicketDetailPage.css';
 import { BACKEND_URL } from '../services/api';
 
@@ -133,9 +134,10 @@ export default function TicketDetailPage() {
   const [submitting, setSubmitting] = useState(false);
   const [submittingConfirmation, setSubmittingConfirmation] = useState(false);
   const [submittingRating, setSubmittingRating] = useState(false);
-  const [showRatingModal, setShowRatingModal] = useState(false);
-  const [ratingValue, setRatingValue] = useState(5);
+  // Nenhuma carinha vem marcada: pré-escolher "Ótimo" puxaria a nota para cima.
+  const [ratingValue, setRatingValue] = useState<RatingValue | null>(null);
   const [ratingFeedback, setRatingFeedback] = useState('');
+  const rateRef = useRef<HTMLFormElement>(null);
   const [showReopenForm, setShowReopenForm] = useState(false);
   const [reopenReason, setReopenReason] = useState('');
   const [nowMs, setNowMs] = useState<number>(Date.now());
@@ -169,6 +171,13 @@ export default function TicketDetailPage() {
       fetchTicket(id);
     }
   }, [id]);
+
+  // Quem chega por "Avalie o atendimento" (Meus chamados) cai direto nas carinhas.
+  const ticketLoaded = !!ticket;
+  useEffect(() => {
+    if (!ticketLoaded || window.location.hash !== '#avaliar') return;
+    window.setTimeout(() => rateRef.current?.scrollIntoView({ behavior: 'smooth', block: 'center' }), 150);
+  }, [ticketLoaded]);
 
   useEffect(() => {
     const timer = window.setInterval(() => setNowMs(Date.now()), 1000);
@@ -399,8 +408,8 @@ export default function TicketDetailPage() {
       await fetchTicket(id);
 
       if (resolved) {
-        setShowRatingModal(true);
-        setSuccessMessage('Obrigado! Sua confirmação foi registrada.');
+        setSuccessMessage('Obrigado! Agora conte como foi o atendimento.');
+        window.setTimeout(() => rateRef.current?.scrollIntoView({ behavior: 'smooth', block: 'center' }), 150);
       } else {
         setShowReopenForm(false);
         setReopenReason('');
@@ -414,7 +423,7 @@ export default function TicketDetailPage() {
   };
 
   const handleSubmitRating = async () => {
-    if (!id || isInternalUser) return;
+    if (!id || isInternalUser || ratingValue === null) return;
 
     try {
       setSubmittingRating(true);
@@ -423,7 +432,7 @@ export default function TicketDetailPage() {
       const response = await fetch(`${BACKEND_URL}/api/tickets/${id}/rating`, {
         method: 'POST',
         headers: buildHeaders(),
-        body: JSON.stringify({ rating: ratingValue, feedback: ratingFeedback || undefined }),
+        body: JSON.stringify({ rating: ratingValue, feedback: ratingFeedback.trim() || undefined }),
       });
 
       const data = await response.json().catch(() => ({}));
@@ -431,9 +440,8 @@ export default function TicketDetailPage() {
         throw new Error(data.error || 'Falha ao registrar avaliação');
       }
 
-      setShowRatingModal(false);
       setRatingFeedback('');
-      setSuccessMessage('Avaliação enviada. Obrigado pelo feedback!');
+      setSuccessMessage('Avaliação enviada. Obrigado por contar como foi!');
       await fetchTicket(id);
     } catch (err: any) {
       setActionError(err.message || 'Falha ao registrar avaliação');
@@ -579,7 +587,7 @@ export default function TicketDetailPage() {
   const visibleMessages = messages.filter((m) => !m.is_internal);
   const estimate = ['open', 'in_progress'].includes(status) ? formatEstimatedTime(ticket.sla_due_at, nowMs) : null;
   const queue = ticket.queue_visibility;
-  const normalizedRating = ticket.rating !== null && ticket.rating !== undefined ? Number(ticket.rating) : null;
+  const normalizedRating = toRating(ticket.rating);
   // Mesma janela que o backend aplica em /reopen-by-requester.
   const canReopenRequesterClosure = status === 'cancelled'
     && !!ticket.requester_closure
@@ -657,7 +665,9 @@ export default function TicketDetailPage() {
           title: 'Concluído',
           text: ticket.auto_closed
             ? 'O chamado foi encerrado automaticamente depois de dois dias sem confirmação.'
-            : 'Atendimento encerrado. Obrigado por avisar a equipe.',
+            : ticket.confirmed_resolved
+              ? 'Atendimento encerrado. Obrigado por avisar a equipe.'
+              : 'A equipe encerrou o atendimento.',
         };
       case 'cancelled':
         return ticket.requester_closure === 'not_needed'
@@ -668,7 +678,18 @@ export default function TicketDetailPage() {
     }
   })();
 
-  const canRate = !isInternalUser && status === 'closed' && ticket.confirmed_resolved && normalizedRating === null;
+  // Todo chamado concluído pela equipe pode ser avaliado, inclusive o que
+  // fechou sozinho depois de dois dias sem confirmação (espelha o backend).
+  const canRate = !isInternalUser && ['closed', 'resolved'].includes(status) && normalizedRating === null;
+  // Enquanto falta avaliar, o painel fica amarelo: é a vez da pessoa.
+  const nowTone = canRate ? 'you' : now.tone;
+  const feedbackPrompt = ratingValue === null
+    ? ''
+    : ratingValue <= 2
+      ? 'O que não foi bom?'
+      : ratingValue === 3
+        ? 'O que poderia ter sido melhor?'
+        : 'Quer deixar um elogio ou comentário?';
 
   return (
     <div className={`pub-page tkp tkp--${team.tone}`}>
@@ -703,7 +724,7 @@ export default function TicketDetailPage() {
         )}
 
         {/* Agora: onde o pedido está e o que (se algo) depende da pessoa. */}
-        <section className={`tkp-now tkp-now--${now.tone}`} aria-labelledby="tkp-now-title">
+        <section className={`tkp-now tkp-now--${nowTone}`} aria-labelledby="tkp-now-title">
           <ol className="tkp-rail" aria-label="Etapas do atendimento">
             {steps.map((label, index) => {
               const n = index + 1;
@@ -832,21 +853,54 @@ export default function TicketDetailPage() {
           )}
 
           {canRate && (
-            <div className="tkp-now__actions">
-              <button type="button" className="pub-btn pub-btn--sun" onClick={() => setShowRatingModal(true)}>
-                <i className="ti ti-star" aria-hidden="true" />
-                Avaliar o atendimento
-              </button>
-            </div>
+            <form
+              id="avaliar"
+              ref={rateRef}
+              className="tkp-rate"
+              aria-labelledby="tkp-rate-title"
+              onSubmit={(e) => { e.preventDefault(); void handleSubmitRating(); }}
+            >
+              <h3 id="tkp-rate-title">Como foi o atendimento?</h3>
+              <p className="tkp-rate__lead">Escolha uma carinha. Sua resposta ajuda a {team.name} a melhorar.</p>
+
+              <RatingFacePicker
+                name="tkp-rate"
+                legend="Nota do atendimento"
+                value={ratingValue}
+                onChange={setRatingValue}
+                disabled={submittingRating}
+              />
+
+              {ratingValue !== null && (
+                <>
+                  <div className="pub-field tkp-rate__note">
+                    <label htmlFor="tkp-rate-note">
+                      {feedbackPrompt} <span className="pub-field__optional">(opcional)</span>
+                    </label>
+                    <textarea
+                      id="tkp-rate-note"
+                      value={ratingFeedback}
+                      onChange={(e) => setRatingFeedback(e.target.value)}
+                      maxLength={2000}
+                      rows={3}
+                    />
+                  </div>
+                  <div className="tkp-now__actions">
+                    <button type="submit" className="pub-btn pub-btn--primary" disabled={submittingRating}>
+                      <i className="ti ti-send" aria-hidden="true" />
+                      {submittingRating ? 'Enviando…' : 'Enviar avaliação'}
+                    </button>
+                  </div>
+                </>
+              )}
+            </form>
           )}
 
           {normalizedRating !== null && (
-            <p className="tkp-rated" aria-label={`Sua avaliação: ${normalizedRating} de 5`}>
-              {[1, 2, 3, 4, 5].map((n) => (
-                <i key={n} className={`ti ${n <= normalizedRating ? 'ti-star-filled' : 'ti-star'}`} aria-hidden="true" />
-              ))}
-              <span>Sua avaliação</span>
-            </p>
+            <div className="tkp-rated">
+              <RatingBadge value={normalizedRating} size="lg" caption="Sua avaliação" />
+              {ticket.feedback?.trim() && <q className="tkp-rated__note">{ticket.feedback.trim()}</q>}
+            </div>
           )}
 
           {!isInternalUser && status === 'cancelled' && canReopenRequesterClosure && (
@@ -1049,6 +1103,7 @@ export default function TicketDetailPage() {
                     )}
                     {item.metadata?.reopen_reason && <em>Motivo: {String(item.metadata.reopen_reason)}</em>}
                     {item.action === 'closed_by_requester' && item.metadata?.note && <em>“{String(item.metadata.note)}”</em>}
+                    {item.action === 'rating_submitted' && ratingLabel(item.new_value) && <em>Você avaliou como {ratingLabel(item.new_value)}.</em>}
                   </li>
                 ))}
               </ol>
@@ -1060,64 +1115,10 @@ export default function TicketDetailPage() {
               <div><dt>Prioridade</dt><dd>{PRIORITY_LABEL[ticket.priority] || ticket.priority || 'Não informada'}</dd></div>
               <div><dt>Última atualização</dt><dd>{formatWhen(ticket.updated_at)}</dd></div>
               {ticket.resolved_at && <div><dt>Resolvido em</dt><dd>{formatWhen(ticket.resolved_at)}</dd></div>}
-              {ticket.feedback?.trim() && <div><dt>Seu comentário na avaliação</dt><dd>{ticket.feedback}</dd></div>}
             </dl>
           </div>
         </details>
       </div>
-
-      {showRatingModal && (
-        <div className="tkp-modal" role="dialog" aria-modal="true" aria-labelledby="tkp-rate-title">
-          <div className="tkp-modal__card">
-            <h2 id="tkp-rate-title">Como foi o atendimento?</h2>
-            <p>Sua nota ajuda a {team.name} a melhorar.</p>
-
-            <div className="tkp-stars" role="radiogroup" aria-label="Nota de 1 a 5">
-              {[1, 2, 3, 4, 5].map((value) => (
-                <button
-                  key={value}
-                  type="button"
-                  role="radio"
-                  aria-checked={ratingValue === value}
-                  aria-label={`${value} de 5`}
-                  className={ratingValue >= value ? 'is-on' : ''}
-                  onClick={() => setRatingValue(value)}
-                >
-                  <i className={`ti ${ratingValue >= value ? 'ti-star-filled' : 'ti-star'}`} aria-hidden="true" />
-                </button>
-              ))}
-            </div>
-
-            <div className="pub-field">
-              <label htmlFor="tkp-rate-note">
-                Quer deixar um comentário? <span className="pub-field__optional">(opcional)</span>
-              </label>
-              <textarea
-                id="tkp-rate-note"
-                value={ratingFeedback}
-                onChange={(e) => setRatingFeedback(e.target.value)}
-                rows={3}
-              />
-            </div>
-
-            {actionError && (
-              <p className="pub-alert" role="alert">
-                <i className="ti ti-alert-circle" aria-hidden="true" />
-                <span>{actionError}</span>
-              </p>
-            )}
-
-            <div className="tkp-modal__actions">
-              <button type="button" className="pub-btn pub-btn--primary" onClick={handleSubmitRating} disabled={submittingRating}>
-                {submittingRating ? 'Enviando…' : 'Enviar avaliação'}
-              </button>
-              <button type="button" className="pub-btn pub-btn--ghost" onClick={() => setShowRatingModal(false)} disabled={submittingRating}>
-                Agora não
-              </button>
-            </div>
-          </div>
-        </div>
-      )}
     </div>
   );
 }

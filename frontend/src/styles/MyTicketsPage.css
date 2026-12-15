@@ -166,7 +166,8 @@
   font-variant-numeric: tabular-nums;
 }
 
-.mtk-group--you .mtk-group__count {
+.mtk-group--you .mtk-group__count,
+.mtk-group--rate .mtk-group__count {
   color: var(--pub-evergreen);
   background: var(--pub-sun);
 }
@@ -334,6 +335,42 @@
 .mtk-status--waiting { --tone: #6b4fd8; }
 .mtk-status--done { --tone: #1f8a52; }
 .mtk-status--closed { --tone: var(--pub-muted); }
+
+/* Convite para avaliar: as cinco carinhas no lugar da trilha. */
+.mtk-rate {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 6px 10px;
+  margin-top: 2px;
+  color: #6b4a00;
+  font-size: 0.9rem;
+  font-weight: 700;
+}
+
+.mtk-item--rate:hover .rf-strip .rf-face {
+  animation: mtk-face-hop 0.5s ease both;
+}
+
+.mtk-item--rate:hover .rf-strip .rf-face:nth-child(2) { animation-delay: 0.05s; }
+.mtk-item--rate:hover .rf-strip .rf-face:nth-child(3) { animation-delay: 0.1s; }
+.mtk-item--rate:hover .rf-strip .rf-face:nth-child(4) { animation-delay: 0.15s; }
+.mtk-item--rate:hover .rf-strip .rf-face:nth-child(5) { animation-delay: 0.2s; }
+
+@keyframes mtk-face-hop {
+  40% { transform: translateY(-4px); }
+}
+
+.mtk-item__rated {
+  display: flex;
+  margin-top: 2px;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .mtk-item--rate:hover .rf-strip .rf-face {
+    animation: none;
+  }
+}
 
 /* Trilha: recebido, em andamento, concluído */
 .mtk-track {

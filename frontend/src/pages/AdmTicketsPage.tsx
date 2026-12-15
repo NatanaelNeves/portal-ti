@@ -8,6 +8,7 @@ import {
   ADM_KIND_KEYS, ADM_STATUS_LABEL, ADM_URGENT, admAge, admDaysSince, admKind, admKindByKey, admKindKey, admReadUser,
 } from '../components/adm/admKinds';
 import { useSlidingPill } from '../components/adm/useSlidingPill';
+import { RatingBadge } from '../components/tickets/RatingFaces';
 import '../styles/AdmTicketsPage.css';
 
 interface Ticket {
@@ -24,6 +25,7 @@ interface Ticket {
   requester_name?: string;
   requester_unit?: string;
   requester_department?: string;
+  rating?: number | string | null;
 }
 
 type Tab = 'quadro' | 'comigo' | 'encerrados';
@@ -362,6 +364,7 @@ export default function AdmTicketsPage() {
               <span className="axp-side__info">
                 <span className="axp-state is-done"><i className="ti ti-check" aria-hidden="true" />{ADM_STATUS_LABEL[t.status] ?? 'Encerrado'}</span>
                 <span className="axp-age">{tookLabel(t.created_at, t.resolved_at || t.updated_at) || admAge(t.updated_at)}</span>
+                <RatingBadge value={t.rating} size="sm" className="axp-rating" />
               </span>
               <button type="button" className="axp-open" onClick={() => navigate(`/admin/chamados/${t.id}`)} aria-label={`Abrir o pedido: ${t.title}`}>
                 Abrir <i className="ti ti-arrow-right" aria-hidden="true" />

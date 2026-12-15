@@ -826,3 +826,11 @@
     grid-template-columns: 1fr;
   }
 }
+
+/* Média de avaliação com a carinha da nota arredondada */
+.reports-page .stat-value--face {
+  --rf-size: 34px;
+  display: flex;
+  align-items: center;
+  gap: 10px;
+}
